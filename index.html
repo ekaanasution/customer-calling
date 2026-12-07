@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#172f8f">
+<meta name="description" content="Gacoan Customer Calling - aplikasi pemanggilan pesanan customer melalui suara.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Gacoan Customer Calling</title>
+<style>
+:root{--navy:#172f8f;--blue:#2548a5;--bg:#f3f5fa;--ink:#172033;--muted:#6c7485;--line:#e4e8f0;--green:#16834a;--red:#b42318}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink)}
+header{background:var(--navy);color:#fff;padding:18px 16px 22px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{font-weight:800;letter-spacing:.3px}.status{font-size:12px;background:#d8f7e5;color:#12643a;padding:5px 9px;border-radius:99px;font-weight:700}
+header p{margin:6px 0 0;color:#dbe4ff;font-size:12px}.wrap{max-width:680px;margin:0 auto;padding:14px 14px 40px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:13px;box-shadow:0 2px 8px #172f8f08}
+.now{background:#f1f4ff;border:1px solid #dce4ff;border-radius:12px;text-align:center;padding:16px;margin-top:16px}.eyebrow{font-size:11px;color:var(--muted);font-weight:800;letter-spacing:1px}.now strong{display:block;font-size:34px;color:var(--navy);margin:4px 0}
+h2{font-size:16px;margin:0 0 13px}.tabs{display:grid;grid-template-columns:1fr 1fr;background:#eef1f7;padding:4px;border-radius:11px;margin-bottom:14px}.tabs button{border:0;background:transparent;padding:11px;border-radius:8px;font-weight:700;color:#566078}.tabs button.active{background:var(--navy);color:#fff}
+label{display:block;font-size:13px;font-weight:700;margin:10px 0 7px}input,select,textarea{width:100%;padding:12px;border:1px solid #cfd6e3;border-radius:10px;background:#fff;color:var(--ink);font:inherit;font-size:15px}input:focus,select:focus,textarea:focus{outline:2px solid #b8c8ff;border-color:#829be9}
+.table-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.table-btn{padding:12px 4px;border:1px solid var(--line);background:#f7f8fb;border-radius:10px;font-weight:800;color:#26334f}.table-btn.selected{background:var(--navy);color:#fff;border-color:var(--navy)}
+.primary{width:100%;border:0;border-radius:12px;background:var(--navy);color:#fff;font-weight:800;font-size:17px;padding:16px;display:flex;justify-content:center;align-items:center;gap:9px;margin-top:14px}.primary:active{transform:scale(.99)}.secondary{border:1px solid #cfd6e3;background:#fff;border-radius:10px;padding:10px 12px;font-weight:700;color:#34415c}
+.row{display:flex;align-items:center;gap:10px}.row>*{flex:1}.hint{font-size:12px;color:var(--muted);line-height:1.5}.history-item{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}.history-item:last-child{border:0}.pill{font-size:11px;color:var(--green);background:#e6f7ed;padding:5px 8px;border-radius:99px;font-weight:800;white-space:nowrap}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{flex:1}.footer{text-align:center;color:var(--muted);font-size:11px;padding:8px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#202b42;color:#fff;padding:11px 16px;border-radius:99px;font-size:13px;display:none;max-width:90%;z-index:5}
+@media(min-width:600px){.wrap{padding-top:20px}.table-grid{grid-template-columns:repeat(6,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="top"><div class="brand">GACOAN CUSTOMER CALLING</div><span class="status" id="connection">SIAP</span></div><p>Standalone voice calling • Android PWA • Tidak terhubung ke POS</p></header>
+<main class="wrap">
+  <section class="card">
+    <div class="eyebrow">PEMANGGILAN TERAKHIR</div>
+    <div class="now"><span class="eyebrow">NOW CALLING</span><strong id="nowTarget">—</strong><span id="nowStatus" class="hint">Belum ada panggilan</span></div>
+  </section>
+  <section class="card">
+    <h2>Panggil Customer</h2>
+    <div class="tabs"><button id="tabTable" class="active" type="button">Nomor Meja</button><button id="tabName" type="button">Nama Customer</button></div>
+    <div id="tablePanel"><label>Pilih nomor meja</label><div class="table-grid" id="tableGrid"></div><label>Atau ketik nomor meja</label><input id="tableManual" inputmode="numeric" placeholder="Contoh: 25"></div>
+    <div id="namePanel" hidden><label>Nama customer</label><input id="customerName" maxlength="50" placeholder="Contoh: Eka"></div>
+    <label>Kalimat setelah nama / nomor meja</label><textarea id="callMessage" rows="2">Pesanan Anda sudah siap. Silakan mengambil pesanan di area pickup.</textarea>
+    <button class="primary" id="callButton" type="button">🔊 CALL CUSTOMER</button>
+    <div class="hint" style="margin-top:9px">Pastikan Android terhubung ke speaker Bluetooth atau speaker kabel sebelum menekan CALL.</div>
+  </section>
+  <section class="card">
+    <h2>Pengaturan Suara & Outlet</h2>
+    <div class="row"><div><label for="outletName">Nama outlet</label><input id="outletName" placeholder="Contoh: Bekasi 1"></div><div><label for="voiceSelect">Suara Bahasa Indonesia</label><select id="voiceSelect"><option value="">Default perangkat</option></select></div></div>
+    <div class="row"><div><label for="rate">Kecepatan</label><select id="rate"><option value="0.85">Lambat</option><option value="1" selected>Normal</option><option value="1.1">Cepat</option></select></div><div><label for="pitch">Karakter suara</label><select id="pitch"><option value="1">Natural</option><option value="1.12">Lebih tinggi</option><option value="0.9">Lebih rendah</option></select></div></div>
+    <div class="actions" style="margin-top:12px"><button class="secondary" id="testVoice" type="button">▶ Tes suara</button><button class="secondary" id="stopVoice" type="button">■ Stop suara</button></div>
+    <p class="hint" style="margin:10px 0 0">Pilihan suara bergantung pada voice Bahasa Indonesia yang tersedia di Android. Volume diatur dari volume media perangkat dan speaker.</p>
+  </section>
+  <section class="card">
+    <div class="row" style="align-items:center"><h2 style="margin:0;flex:1">Riwayat Panggilan</h2><button class="secondary" id="clearHistory" type="button">Hapus</button></div><div id="history"><p class="hint">Belum ada riwayat panggilan.</p></div>
+  </section>
+  <div class="footer">Gacoan Customer Calling • Data riwayat tersimpan lokal di perangkat ini.</div>
+</main>
+<div id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+let mode='table', selectedTable='1', history=[];
+const STORAGE='gacoan-customer-calling-v1';
+function toast(msg){const t=$('toast');t.textContent=msg;t.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.style.display='none',2600)}
+function load(){try{const d=JSON.parse(localStorage.getItem(STORAGE)||'{}');$('outletName').value=d.outlet||'';$('callMessage').value=d.message||$('callMessage').value;$('rate').value=d.rate||'1';$('pitch').value=d.pitch||'1';history=d.history||[]}catch(e){}renderHistory();renderTables()}
+function save(){localStorage.setItem(STORAGE,JSON.stringify({outlet:$('outletName').value,message:$('callMessage').value,rate:$('rate').value,pitch:$('pitch').value,history}))}
+function renderTables(){const g=$('tableGrid');g.innerHTML='';for(let n=1;n<=20;n++){const b=document.createElement('button');b.type='button';b.className='table-btn'+(selectedTable===String(n)?' selected':'');b.textContent=n;b.onclick=()=>{selectedTable=String(n);$('tableManual').value='';renderTables()};g.appendChild(b)}}
+function setMode(m){mode=m;$('tabTable').classList.toggle('active',m==='table');$('tabName').classList.toggle('active',m==='name');$('tablePanel').hidden=m!=='table';$('namePanel').hidden=m!=='name'}
+$('tabTable').onclick=()=>setMode('table');$('tabName').onclick=()=>setMode('name');
+$('tableManual').addEventListener('input',()=>{selectedTable=$('tableManual').value.trim();renderTables()});
+function getTarget(){if(mode==='table'){const v=$('tableManual').value.trim()||selectedTable;if(!v)return null;return {label:'MEJA '+v,text:'Customer meja nomor '+v}}const n=$('customerName').value.trim();if(!n)return null;return {label:n.toUpperCase(),text:'Customer atas nama '+n}}
+function getVoices(){if(!('speechSynthesis'in window)){toast('Browser ini belum mendukung suara otomatis.');return}const all=speechSynthesis.getVoices(),sel=$('voiceSelect'),old=sel.value;sel.innerHTML='<option value="">Default perangkat</option>';all.filter(v=>v.lang.toLowerCase().startsWith('id')).forEach(v=>{const o=document.createElement('option');o.value=v.name;o.textContent=v.name+' ('+v.lang+')';sel.appendChild(o)});if([...sel.options].some(o=>o.value===old))sel.value=old}
+function speak(text){if(!('speechSynthesis'in window)){toast('Text-to-speech tidak didukung. Gunakan Chrome Android.');return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='id-ID';u.rate=Number($('rate').value);u.pitch=Number($('pitch').value);const v=speechSynthesis.getVoices().find(x=>x.name===$('voiceSelect').value);if(v)u.voice=v;u.onstart=()=>$('connection').textContent='MEMANGGIL';u.onend=()=>{$('connection').textContent='SIAP'};u.onerror=()=>{$('connection').textContent='SIAP';toast('Suara gagal diputar. Periksa pengaturan audio perangkat.')};speechSynthesis.speak(u)}
+$('callButton').onclick=()=>{const target=getTarget();if(!target){toast(mode==='table'?'Pilih atau isi nomor meja.':'Masukkan nama customer.');return}const msg=$('callMessage').value.trim()||'Pesanan Anda sudah siap. Silakan mengambil pesanan.';const full=target.text+', '+msg;$('nowTarget').textContent=target.label;$('nowStatus').textContent=($('outletName').value.trim()||'Outlet')+' • '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});history.unshift({label:target.label,time:new Date().toLocaleString('id-ID'),text:full});history=history.slice(0,50);renderHistory();save();speak(full)}
+$('testVoice').onclick=()=>speak('Tes suara. Sistem pemanggilan customer siap digunakan.');$('stopVoice').onclick=()=>{if('speechSynthesis'in window)speechSynthesis.cancel();$('connection').textContent='SIAP'};
+function renderHistory(){const h=$('history');if(!history.length){h.innerHTML='<p class="hint">Belum ada riwayat panggilan.</p>';return}h.innerHTML='';history.forEach(item=>{const d=document.createElement('div');d.className='history-item';const a=document.createElement('div'),b=document.createElement('strong'),small=document.createElement('div');b.textContent=item.label;small.className='hint';small.textContent=item.time;a.append(b,small);const pill=document.createElement('span');pill.className='pill';pill.textContent='CALLED';d.append(a,pill);h.appendChild(d)})}
+$('clearHistory').onclick=()=>{if(confirm('Hapus seluruh riwayat panggilan di perangkat ini?')){history=[];renderHistory();save()}}
+['outletName','callMessage','rate','pitch'].forEach(id=>$(id).addEventListener('change',save));
+if('speechSynthesis'in window){getVoices();speechSynthesis.onvoiceschanged=getVoices}
+if('serviceWorker'in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+load();
+</script>
+</body></html>
