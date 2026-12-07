@@ -33,10 +33,10 @@ label{display:block;font-size:13px;font-weight:700;margin:10px 0 7px}input,selec
     <div class="now"><span class="eyebrow">NOW CALLING</span><strong id="nowTarget">—</strong><span id="nowStatus" class="hint">Belum ada panggilan</span></div>
   </section>
   <section class="card">
-    <h2>Panggil Customer</h2>
-    <div class="tabs"><button id="tabTable" class="active" type="button">Nomor Meja</button><button id="tabName" type="button">Nama Customer</button></div>
+    <h2>Panggil Pelanggan</h2>
+    <div class="tabs"><button id="tabTable" class="active" type="button">Nomor Meja</button><button id="tabName" type="button">Nama Pelanggan</button></div>
     <div id="tablePanel"><label>Pilih nomor meja</label><div class="table-grid" id="tableGrid"></div><label>Atau ketik nomor meja</label><input id="tableManual" inputmode="numeric" placeholder="Contoh: 25"></div>
-    <div id="namePanel" hidden><label>Nama customer</label><input id="customerName" maxlength="50" placeholder="Contoh: Eka"></div>
+    <div id="namePanel" hidden><label>Nama pelanggan</label><input id="customerName" maxlength="50" placeholder="Contoh: Eka"></div>
     <label>Kalimat setelah nama / nomor meja</label><textarea id="callMessage" rows="2">Pesanan Anda sudah siap. Silakan mengambil pesanan di area pickup.</textarea>
     <button class="primary" id="callButton" type="button">🔊 CALL CUSTOMER</button>
     <div class="hint" style="margin-top:9px">Pastikan Android terhubung ke speaker Bluetooth atau speaker kabel sebelum menekan CALL.</div>
@@ -65,11 +65,11 @@ function renderTables(){const g=$('tableGrid');g.innerHTML='';for(let n=1;n<=20;
 function setMode(m){mode=m;$('tabTable').classList.toggle('active',m==='table');$('tabName').classList.toggle('active',m==='name');$('tablePanel').hidden=m!=='table';$('namePanel').hidden=m!=='name'}
 $('tabTable').onclick=()=>setMode('table');$('tabName').onclick=()=>setMode('name');
 $('tableManual').addEventListener('input',()=>{selectedTable=$('tableManual').value.trim();renderTables()});
-function getTarget(){if(mode==='table'){const v=$('tableManual').value.trim()||selectedTable;if(!v)return null;return {label:'MEJA '+v,text:'Customer meja nomor '+v}}const n=$('customerName').value.trim();if(!n)return null;return {label:n.toUpperCase(),text:'Customer atas nama '+n}}
+function getTarget(){if(mode==='table'){const v=$('tableManual').value.trim()||selectedTable;if(!v)return null;return {label:'MEJA '+v,text:'Pelanggan di meja nomor '+v}}const n=$('customerName').value.trim();if(!n)return null;return {label:n.toUpperCase(),text:'Pelanggan atas nama '+n}}
 function getVoices(){if(!('speechSynthesis'in window)){toast('Browser ini belum mendukung suara otomatis.');return}const all=speechSynthesis.getVoices(),sel=$('voiceSelect'),old=sel.value;sel.innerHTML='<option value="">Default perangkat</option>';all.filter(v=>v.lang.toLowerCase().startsWith('id')).forEach(v=>{const o=document.createElement('option');o.value=v.name;o.textContent=v.name+' ('+v.lang+')';sel.appendChild(o)});if([...sel.options].some(o=>o.value===old))sel.value=old}
 function speak(text){if(!('speechSynthesis'in window)){toast('Text-to-speech tidak didukung. Gunakan Chrome Android.');return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='id-ID';u.rate=Number($('rate').value);u.pitch=Number($('pitch').value);const v=speechSynthesis.getVoices().find(x=>x.name===$('voiceSelect').value);if(v)u.voice=v;u.onstart=()=>$('connection').textContent='MEMANGGIL';u.onend=()=>{$('connection').textContent='SIAP'};u.onerror=()=>{$('connection').textContent='SIAP';toast('Suara gagal diputar. Periksa pengaturan audio perangkat.')};speechSynthesis.speak(u)}
 $('callButton').onclick=()=>{const target=getTarget();if(!target){toast(mode==='table'?'Pilih atau isi nomor meja.':'Masukkan nama customer.');return}const msg=$('callMessage').value.trim()||'Pesanan Anda sudah siap. Silakan mengambil pesanan.';const full=target.text+', '+msg;$('nowTarget').textContent=target.label;$('nowStatus').textContent=($('outletName').value.trim()||'Outlet')+' • '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});history.unshift({label:target.label,time:new Date().toLocaleString('id-ID'),text:full});history=history.slice(0,50);renderHistory();save();speak(full)}
-$('testVoice').onclick=()=>speak('Tes suara. Sistem pemanggilan customer siap digunakan.');$('stopVoice').onclick=()=>{if('speechSynthesis'in window)speechSynthesis.cancel();$('connection').textContent='SIAP'};
+$('testVoice').onclick=()=>speak('Tes suara. Sistem pemanggilan pelanggan siap digunakan.');$('stopVoice').onclick=()=>{if('speechSynthesis'in window)speechSynthesis.cancel();$('connection').textContent='SIAP'};
 function renderHistory(){const h=$('history');if(!history.length){h.innerHTML='<p class="hint">Belum ada riwayat panggilan.</p>';return}h.innerHTML='';history.forEach(item=>{const d=document.createElement('div');d.className='history-item';const a=document.createElement('div'),b=document.createElement('strong'),small=document.createElement('div');b.textContent=item.label;small.className='hint';small.textContent=item.time;a.append(b,small);const pill=document.createElement('span');pill.className='pill';pill.textContent='CALLED';d.append(a,pill);h.appendChild(d)})}
 $('clearHistory').onclick=()=>{if(confirm('Hapus seluruh riwayat panggilan di perangkat ini?')){history=[];renderHistory();save()}}
 ['outletName','callMessage','rate','pitch'].forEach(id=>$(id).addEventListener('change',save));
