@@ -34,7 +34,8 @@ label{display:block;font-size:13px;font-weight:700;margin:10px 0 7px}input,selec
   </section>
   <section class="card">
     <h2>Panggil Pelanggan</h2>
-    <div class="tabs"><button id="tabTable" class="active" type="button">Nomor Meja</button><button id="tabName" type="button">Nama Pelanggan</button></div>
+    <div class="tabs"><button id="tabOffline" class="active" type="button">OFFLINE</button><button id="tabOnline" type="button">ONLINE</button></div>
+    <label>Pilih jenis pesanan</label><div class="table-grid" id="channelGrid"></div>
     <div id="tablePanel"><label>Pilih nomor meja</label><div class="table-grid" id="tableGrid"></div><label>Atau ketik nomor meja</label><input id="tableManual" inputmode="numeric" placeholder="Contoh: 25"></div>
     <div id="namePanel" hidden><label>Nama pelanggan</label><input id="customerName" maxlength="50" placeholder="Contoh: Eka"></div>
     <label>Kalimat setelah nama / nomor meja</label><textarea id="callMessage" rows="2">Pesanan Anda sudah siap. Silakan mengambil pesanan di area pickup.</textarea>
@@ -56,25 +57,27 @@ label{display:block;font-size:13px;font-weight:700;margin:10px 0 7px}input,selec
 <div id="toast"></div>
 <script>
 const $=id=>document.getElementById(id);
-let mode='table', selectedTable='1', history=[];
+let mode='offline', channel='DINE IN', selectedTable='1', history=[];
 const STORAGE='gacoan-customer-calling-v1';
 function toast(msg){const t=$('toast');t.textContent=msg;t.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.style.display='none',2600)}
 function load(){try{const d=JSON.parse(localStorage.getItem(STORAGE)||'{}');$('outletName').value=d.outlet||'';$('callMessage').value=d.message||$('callMessage').value;$('rate').value=d.rate||'1';$('pitch').value=d.pitch||'1';history=d.history||[]}catch(e){}renderHistory();renderTables()}
 function save(){localStorage.setItem(STORAGE,JSON.stringify({outlet:$('outletName').value,message:$('callMessage').value,rate:$('rate').value,pitch:$('pitch').value,history}))}
 function renderTables(){const g=$('tableGrid');g.innerHTML='';for(let n=1;n<=20;n++){const b=document.createElement('button');b.type='button';b.className='table-btn'+(selectedTable===String(n)?' selected':'');b.textContent=n;b.onclick=()=>{selectedTable=String(n);$('tableManual').value='';renderTables()};g.appendChild(b)}}
-function setMode(m){mode=m;$('tabTable').classList.toggle('active',m==='table');$('tabName').classList.toggle('active',m==='name');$('tablePanel').hidden=m!=='table';$('namePanel').hidden=m!=='name'}
-$('tabTable').onclick=()=>setMode('table');$('tabName').onclick=()=>setMode('name');
+function renderChannels(){const g=$('channelGrid');g.innerHTML='';const choices=mode==='offline'?['DINE IN','TAKE AWAY','PICKUP']:['GOJEK','GRAB','SHOPEE'];if(!choices.includes(channel))channel=choices[0];choices.forEach(name=>{const b=document.createElement('button');b.type='button';b.className='table-btn'+(channel===name?' selected':'');b.textContent=name;b.onclick=()=>{channel=name;renderChannels();updateTargetPanel()};g.appendChild(b)});updateTargetPanel()}
+function updateTargetPanel(){const dineIn=mode==='offline'&&channel==='DINE IN';$('tablePanel').hidden=!dineIn;$('namePanel').hidden=dineIn}
+function setMode(m){mode=m;$('tabOffline').classList.toggle('active',m==='offline');$('tabOnline').classList.toggle('active',m==='online');renderChannels()}
+$('tabOffline').onclick=()=>setMode('offline');$('tabOnline').onclick=()=>setMode('online');
 $('tableManual').addEventListener('input',()=>{selectedTable=$('tableManual').value.trim();renderTables()});
-function getTarget(){if(mode==='table'){const v=$('tableManual').value.trim()||selectedTable;if(!v)return null;return {label:'MEJA '+v,text:'Pelanggan di meja nomor '+v}}const n=$('customerName').value.trim();if(!n)return null;return {label:n.toUpperCase(),text:'Pelanggan atas nama '+n}}
+function getTarget(){if(mode==='offline'&&channel==='DINE IN'){const v=$('tableManual').value.trim()||selectedTable;if(!v)return null;return {label:channel+' • MEJA '+v,text:'Dine in, nomor meja '+v}}const n=$('customerName').value.trim();if(!n)return null;return {label:channel+' • '+n.toUpperCase(),text:channel+', atas nama '+n}}
 function getVoices(){if(!('speechSynthesis'in window)){toast('Browser ini belum mendukung suara otomatis.');return}const all=speechSynthesis.getVoices(),sel=$('voiceSelect'),old=sel.value;sel.innerHTML='<option value="">Default perangkat</option>';all.filter(v=>v.lang.toLowerCase().startsWith('id')).forEach(v=>{const o=document.createElement('option');o.value=v.name;o.textContent=v.name+' ('+v.lang+')';sel.appendChild(o)});if([...sel.options].some(o=>o.value===old))sel.value=old}
 function speak(text){if(!('speechSynthesis'in window)){toast('Text-to-speech tidak didukung. Gunakan Chrome Android.');return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='id-ID';u.rate=Number($('rate').value);u.pitch=Number($('pitch').value);const v=speechSynthesis.getVoices().find(x=>x.name===$('voiceSelect').value);if(v)u.voice=v;u.onstart=()=>$('connection').textContent='MEMANGGIL';u.onend=()=>{$('connection').textContent='SIAP'};u.onerror=()=>{$('connection').textContent='SIAP';toast('Suara gagal diputar. Periksa pengaturan audio perangkat.')};speechSynthesis.speak(u)}
-$('callButton').onclick=()=>{const target=getTarget();if(!target){toast(mode==='table'?'Pilih atau isi nomor meja.':'Masukkan nama customer.');return}const msg=$('callMessage').value.trim()||'Pesanan Anda sudah siap. Silakan mengambil pesanan.';const full=target.text+', '+msg;$('nowTarget').textContent=target.label;$('nowStatus').textContent=($('outletName').value.trim()||'Outlet')+' • '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});history.unshift({label:target.label,time:new Date().toLocaleString('id-ID'),text:full});history=history.slice(0,50);renderHistory();save();speak(full)}
+$('callButton').onclick=()=>{const target=getTarget();if(!target){toast(mode==='offline'&&channel==='DINE IN'?'Pilih atau isi nomor meja.':'Masukkan nama pelanggan.');return}const msg=$('callMessage').value.trim()||'Pesanan Anda sudah siap. Silakan mengambil pesanan.';const full=target.text+', '+msg;$('nowTarget').textContent=target.label;$('nowStatus').textContent=($('outletName').value.trim()||'Outlet')+' • '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});history.unshift({label:target.label,time:new Date().toLocaleString('id-ID'),text:full});history=history.slice(0,50);renderHistory();save();speak(full)}
 $('testVoice').onclick=()=>speak('Tes suara. Sistem pemanggilan pelanggan siap digunakan.');$('stopVoice').onclick=()=>{if('speechSynthesis'in window)speechSynthesis.cancel();$('connection').textContent='SIAP'};
 function renderHistory(){const h=$('history');if(!history.length){h.innerHTML='<p class="hint">Belum ada riwayat panggilan.</p>';return}h.innerHTML='';history.forEach(item=>{const d=document.createElement('div');d.className='history-item';const a=document.createElement('div'),b=document.createElement('strong'),small=document.createElement('div');b.textContent=item.label;small.className='hint';small.textContent=item.time;a.append(b,small);const pill=document.createElement('span');pill.className='pill';pill.textContent='CALLED';d.append(a,pill);h.appendChild(d)})}
 $('clearHistory').onclick=()=>{if(confirm('Hapus seluruh riwayat panggilan di perangkat ini?')){history=[];renderHistory();save()}}
 ['outletName','callMessage','rate','pitch'].forEach(id=>$(id).addEventListener('change',save));
 if('speechSynthesis'in window){getVoices();speechSynthesis.onvoiceschanged=getVoices}
 if('serviceWorker'in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
-load();
+load();setMode('offline');
 </script>
 </body></html>
